@@ -1,0 +1,176 @@
+% ============================================================
+%  深圳大学实验报告（Python 程序设计）— Project 2 分类器可视化
+% 基于 Experiment-Report-Template-SZU 模板， XeLaTeX 编译
+% ============================================================
+\documentclass[a4paper,12pt]{article}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK SC}
+\usepackage{geometry}
+\geometry{left=1in, right=1in, top=0.85in, bottom=0.85in}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{enumerate}
+
+\begin{document}
+
+% ---------- 封面 ----------
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 \ 验  \ 报 \ 告}}\\[1.5cm]
+    {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python程序设计}}}\\[0.5cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+    \underline{\makebox[8cm][c]{Project 2 分类器可视化}}}\\[0.5cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+    \underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+    \underline{\makebox[8cm][c]{}}}\\[0.5cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+    \underline{\makebox[8cm][c]{舒婷}}}\\[0.5cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
+    \underline{\makebox[3cm][c]{}}
+    \hspace{0.5cm}
+    \textbf{学号}
+    \underline{\makebox[3cm][c]{}}}\\[0.5cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+    \underline{\makebox[8cm][c]{}}}\\[0.5cm]
+    {\Large
+    \noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+    \underline{\makebox[8cm][c]{}}}\\[0.8cm]
+    {\large GitHub 仓库地址：\underline{\makebox[10cm][c]{$\langle$待填写，推送后补$\rangle$}}}\\[0.8cm]
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+\newpage
+
+% ---------- 正文 ----------
+\section{任务与目标}
+本项目使用 Matplotlib 对在 Iris 数据集上训练的分类器进行可视化，目标有四：
+\begin{enumerate}
+    \item[(Task 1)] 在二维花瓣特征空间中比较逻辑回归与随机森林的预测区域与类别概率；
+    \item[(Task 2)] 在三维特征空间中绘制二元分类器的决策边界平面；
+    \item[(Task 3)] 在同一三维空间中展示 $P(\text{virginica})$ 概率的分布；
+    \item[(Task 4)] 给出一个扩展：用已保存的训练状态回放决策区域的演化。
+\end{enumerate}
+评分构成为代码 30 分 + 报告 70 分，本报告按“任务与方法—可复现性—结果与证据—分析与反思”组织。
+
+\section{方法与可复现性}
+\subsection{环境依赖}
+Python 3.13，numpy 2.3.5，matplotlib 3.10.6，scikit-learn 1.7.2，Pillow 12.0.0。仓库根目录运行：
+\begin{verbatim}
+python -m pip install -r requirements.txt
+python main.py --completed       # 生成 Task1-3 六张核心图
+python extension.py              # 生成 Task4 扩展图与动画
+\end{verbatim}
+\texttt{--completed} 会校验六个绘图调用，全部完成时输出 \texttt{Unfinished plotting calls: 0}。
+
+\subsection{数据与设置}
+数据取自 \texttt{sklearn.datasets.load\_iris()}（150 条，3 类），无需下载。
+\begin{itemize}
+    \item Task 1：特征为花瓣长 x3、花瓣宽 x4（cm）；分层划分 105 训练 / 45 验证（\texttt{random\_state=42}）；\texttt{StandardScaler} 仅在训练集拟合，验证与探测网格复用。探测网格 x3$\in$[0.6,7.3]（160 点）、x4$\in$[-0.1,2.8]（120 点）。
+    \item Task 2/3：特征为花萼宽 x2、花瓣长 x3、花瓣宽 x4（cm）；二元模型只用 100 条非 setosa 样本，以原始单位拟合逻辑回归，\texttt{classes\_={[}1,2{]}} 对应 versicolor / virginica。
+    \item Task 4：\texttt{data/learning\_states.npz} 存 301 个 epoch 的权重（2,3）与偏置（3,），作用于标准化后的花瓣特征；\texttt{extension.py} 按 $z=(x-\mu)/\sigma$，将系数反变换到 cm 单位：$W_{\rm cm}=W/\sigma$，$b_{\rm cm}=b-(\mu/\sigma)W$，从而与 Task 1 共用坐标轴。
+\end{itemize}
+
+\subsection{代码结构}
+拟合与绘图分离：\texttt{main.py} 负责数据、划分、拟合与探测；\texttt{tasks.py} 实现五个绘图函数；\texttt{extension.py} 加载已保存权重做回放（不重训）。\texttt{outputs/} 为全部图件。函数职责见表~\ref{tab:func}。
+
+\begin{table}[H]
+\centering
+\caption{绘图函数职责对照}
+\label{tab:func}
+\begin{tabular}{llp{9cm}}
+\hline
+函数 & 任务 & 作用 \\
+\hline
+\texttt{plot\_regions} & Task 1 & \texttt{contourf} 三类预测区域 + 观测散点 + cm 轴与图例 \\
+\texttt{plot\_probabilities} & Task 1 & 每物种一面板，统一 0--1 色阶与 colorbar \\
+\texttt{plot\_boundary\_3d} & Task 2 & 二元观测点 + $P(\text{virginica})=0.5$ 决策平面 \\
+\texttt{plot\_probability\_3d} & Task 3 & 三维探针按 $P(\text{virginica})$ 着色，固定 0--1 色阶 \\
+\texttt{draw\_frame} & Task 4 & 用单个 $(W,b)$ 状态渲染二维决策区 \\
+\hline
+\end{tabular}
+\end{table}
+
+% ---------- 结果 ----------
+\section{结果与证据}
+\subsection{Task 1：二维决策区域与类别概率}
+图~\ref{fig:lr-reg} 与图~\ref{fig:rf-reg} 对比两种分类器的决策区域。逻辑回归的区域由直线分割（线性模型）；随机森林呈阶梯状局部边界，能贴合更复杂的分布。两者使用相同的训练/验证划分、特征坐标与作图范围，保证可比。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.46\linewidth]{figs/logistic_regions.png}
+    \hfill
+    \includegraphics[width=0.46\linewidth]{figs/forest_regions.png}
+    \caption{左：逻辑回归决策区域；右：随机森林决策区域。蓝/橙/绿分别为 setosa / versicolor / virginica，背景为预测类别，散点为观测值。}
+    \label{fig:lr-reg}
+\end{figure}
+验证准确率：逻辑回归 \textbf{91.1\%}（41/45），随机森林 \textbf{95.6\%}（43/45），森林在留出集上高 4.5 个百分点。
+
+图~\ref{fig:lr-prob} 与图~\ref{fig:rf-prob} 给出每个物种的概率面板，统一 0--1 色阶并各配 colorbar。逻辑回归的概率随特征平滑过渡，呈近似线性的梯度；随机森林的概率呈块状台阶，反映树模型的分段常数特性。概率列按模型的 \texttt{classes\_={[}0,1,2{]}} 顺序与物种名一一对应。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figs/logistic_probabilities.png}
+    \caption{逻辑回归三类别概率图（viridis 色阶，colorbar 0--1）。}
+    \label{fig:lr-prob}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figs/forest_probabilities.png}
+    \caption{随机森林三类别概率图（色阶与色标尺度同上，便于直接对比）。}
+    \label{fig:rf-prob}
+\end{figure}
+
+\subsection{Task 2：三维决策边界}
+图~\ref{fig:b3d} 中灰色平面为 $P(\text{virginica})=0.5$ 的线性决策边界。对于逻辑回归，$P=0.5 \Leftrightarrow w^{\top}x+b=0$，在 $(x_2,x_3,x_4)$ 空间中是一个平面，可由 $x_4=-(b+w_1x_2+w_2x_3)/w_3$ 解出。橙色方块（versicolor）多位于平面下方，绿色三角（virginica）多位于上方，平面在三者间形成清晰分隔，几何上与线性模型的假设一致。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.62\linewidth]{figs/boundary_3d.png}
+    \caption{二元分类器的三维决策平面（x2 花萼宽、x3 花瓣长、x4 花瓣宽，单位 cm）。}
+    \label{fig:b3d}
+\end{figure}
+
+\subsection{Task 3：三维概率分布}
+图~\ref{fig:p3d} 在三维空间中以彩色探针展示 $P(\text{virginica})$，色标固定 0--1。红色（概率高）集中于 $x_3$、$x_4$ 较大的区域，蓝色（概率低）集中于较小区域，颜色过渡方向与 Task 2 的平面法向一致：沿花瓣增大方向跨越平面时概率由低升高。观测点叠加在探针网格上，验证了二维概率图所呈现的单调趋势。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth]{figs/probability_3d.png}
+    \caption{$P(\text{virginica})$ 三维探针网格，右侧 colorbar 固定 0--1；观测点用于对照。}
+    \label{fig:p3d}
+\end{figure}
+
+\subsection{Task 4：状态回放扩展}
+本扩展回答“决策边界是如何随训练形成的”。利用仓库提供的 301 组 $(W,b)$（不重新训练），将其反变换回 cm 单位后逐帧渲染决策区域。图~\ref{fig:frames} 给出 6 个关键 epoch：epoch 0 边界混乱、训练准确率 26.7\%；至 epoch 300 决策区稳定，训练 / 验证准确率达 97.1\% / 91.1\%。图~\ref{fig:acc} 的准确率曲线与之一致：前 20 个 epoch 快速上升，约 80 epoch 后趋于平缓，验证了模型收敛。配套动画 \texttt{extension\_training.gif} 每 5 epoch 一帧，可连续回放全过程。
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figs/extension_frames.png}
+    \caption{六个关键 epoch 的二维决策区域演化（训练集散点，cm 坐标）。}
+    \label{fig:frames}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.62\linewidth]{figs/extension_accuracy.png}
+    \caption{已保存模型的训练 / 验证准确率随 epoch 变化，虚线标注关键帧。}
+    \label{fig:acc}
+\end{figure}
+
+% ---------- 讨论 ----------
+\section{分析与反思}
+\textbf{比较。} 随机森林在验证集上比逻辑回归高 4.5 个百分点，源于其能表示非线性的阶梯边界；代价是概率面不平滑、可解释性较弱。逻辑回归边界为直线、概率平滑，便于解释，但在类别交叠处误差更高。
+
+\textbf{交叠与错误。} 图~\ref{fig:lr-reg}、\ref{fig:rf-reg} 中 versicolor 与 virginica 在 $x_3\approx5$、$x_4\approx1.8$ 附近交叠，两类散点互相侵入对方区域，这是留出集错误的主要来源。setosa 与其他两类完全可分，两模型在其区域均无误判。
+
+\textbf{3D 视图的一致性。} Task 2 的平面与 Task 3 的概率梯度方向一致：花瓣越大、$P(\text{virginica})$ 越高，说明两种视角刻画的是同一拟合几何。三维模型使用全部 100 条二元样本拟合，而二维对比在 45 条留出样本上评估，二者设置不同，结论不可直接互换。
+
+\textbf{局限与改进。} 本实验仅用两个 / 三个特征，未利用全部四个特征；随机森林的超参数、scaler 与划分种子均未做敏感性分析。后续可加入交叉验证、混淆矩阵与特征重要性，并尝试把 Task 4 的回放扩展为动画 GIF 之外的交互式控件。
+
+\textbf{本人贡献。} 独立完成 \texttt{tasks.py} 中全部五个绘图函数（含坐标/单位/色标/3D 视角）、\texttt{extension.py} 状态回放扩展（含标准化到 cm 的系数反变换）、全部图件生成与核验、实验报告撰写；基础数据管线 \texttt{main.py} 与任务说明由课程提供。
+
+\end{document}
