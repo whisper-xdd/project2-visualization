@@ -66,6 +66,7 @@ ol.tight li {{ margin:3px 0; }}
     <tr><td class="k">报告人</td><td class="v">黄少遊　　学号：2025681111</td></tr>
     <tr><td class="k">实验时间</td><td class="v">2026年12月8日</td></tr>
     <tr><td class="k">提交时间</td><td class="v">2026年12月8日</td></tr>
+    <tr><td class="k">仓库地址</td><td class="v" style="font-size:11px;border-bottom:none;word-break:break-all;">https://github.com/whisper-xdd/project2-visualization</td></tr>
   </table>
   <div class="footer-cover">教务处制</div>
 </div>
