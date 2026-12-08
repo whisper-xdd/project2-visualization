@@ -81,7 +81,7 @@ ol.tight li {{ margin:3px 0; }}
   <li><b>Task 3</b>：在同一三维空间中展示 P(virginica) 概率的分布；</li>
   <li><b>Task 4</b>：给出一个扩展——用已保存的训练状态回放决策区域的演化。</li>
 </ol>
-<p>评分构成为代码 30 分 + 报告 70 分。本报告说明任务与方法、可复现性、结果与证据以及分析与反思，并明确本人贡献。</p>
+<p>评分构成为代码 30 分 + 报告 70 分。本报告说明任务与方法、可复现性、结果与证据以及分析与反思，并明确本人贡献。项目代码仓库：<code>https://github.com/whisper-xdd/project2-visualization</code>（public，向助教与老师开放）。</p>
 
 <h2>Overview</h2>
 <p>实验采用“拟合与绘图分离”的方法：<code>main.py</code> 负责数据加载、划分与模型拟合，<code>tasks.py</code> 实现绘图函数，<code>extension.py</code> 加载已保存权重做回放。环境与复现要点如下。</p>
